@@ -1,0 +1,4 @@
+interface:
+  display_name: "Apple Product Page Assets"
+  short_description: "Create and publish iOS and Mac App Store media"
+  default_prompt: "Use $apple-product-page-assets to prepare App Store screenshots, preview videos, eligible artwork and promotional text for this app, then show me the gallery before uploading."

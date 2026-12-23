@@ -1,0 +1,15 @@
+.DS_Store
+.env
+.env.*
+*.p8
+*.pem
+*.key
+*.p12
+*.mobileprovision
+node_modules/
+build/
+.venv/
+*.receipt.json
+*.journal.json
+*.snapshot.json
+*.snapshot.json.*
