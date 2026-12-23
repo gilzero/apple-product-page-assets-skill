@@ -1,58 +1,115 @@
 # Apple Product Page Assets
 
-An agent skill for creating App Store screenshots, preview videos, header and search artwork, and promotional text for iPhone, iPad and Mac. Start with real app captures, review a gallery, then stage or publish the approved media through App Store Connect.
+Create App Store screenshots, preview videos and promotional text for iPhone, iPad and Mac with Codex, Claude Code or Gemini CLI. Use real app captures, review the gallery locally, then upload approved files to App Store Connect. Eligible iOS listings can also use header and search artwork.
 
 ## Install
 
-Install for Codex, Claude Code and Gemini CLI with the [Skills CLI](https://github.com/vercel-labs/skills).
+Use the [Skills CLI](https://github.com/vercel-labs/skills) to install for all three agents across your projects.
 
 ```sh
 npx skills add gilzero/apple-product-page-assets-skill -g -a codex claude-code gemini-cli -y
 ```
 
-With Bun, use the same command with `bunx`.
+With Bun, run the equivalent command.
 
 ```sh
 bunx skills add gilzero/apple-product-page-assets-skill -g -a codex claude-code gemini-cli -y
 ```
 
-For a single agent, keep its name after `-a`. Omit `-g` to install in the current project. From a local checkout, run `npx skills add . -g -a codex claude-code gemini-cli -y`. Start a new agent session if the skill is missing from the current one.
+- **One agent** — Keep just its name after `-a`, for example `-a claude-code`.
+- **One project** — Run the command in the app repository and omit `-g`.
+- **Local checkout** — From the skill repository, run `npx skills add . -g -a codex claude-code gemini-cli -y`.
 
-## Try it
+## Try it in your app
 
-Open the app repository and ask your agent to use the skill.
+Start a new agent session in the app repository. Use the installed name `apple-product-page-assets` in your request.
 
-> Use apple-product-page-assets to create an English (U.S.) iPhone and iPad gallery from this app. Show the finished workflow first. Save the originals and a contact sheet locally. Stop before upload.
+**Create a gallery locally**
 
-You can also start with existing screenshots or validate a [media plan](references/plan.md). No Apple credentials are needed for local work.
+> Use apple-product-page-assets to create an English (U.S.) iPhone and iPad gallery. Lead with the finished result, then show how to get there. Save the original captures and a contact sheet. Stop before upload.
 
-## Requirements
+**Check an existing listing**
 
-Installation adds the skill files. Check the tools for your task from the installed directory or the repository root.
+> Use apple-product-page-assets to compare my Mac media plan with the current English (U.S.) listing in App Store Connect. Report the attached build, missing files and differences in screenshot order. Make no changes.
+
+**Upload approved files**
+
+> Use apple-product-page-assets to upload the approved files in my iOS plan to the Asset Library. Report processing status. Leave placements, promotional text and App Review unchanged.
+
+## Check your setup
+
+The installer adds the skill files. Local validation uses [Bun](https://bun.sh/) and [ffprobe](https://ffmpeg.org/ffprobe.html) even if you installed with `npx`. For the global install above, run this from your app directory.
 
 ```sh
-bash scripts/doctor.sh check
+SKILL="$HOME/.agents/skills/apple-product-page-assets"
+bash "$SKILL/scripts/doctor.sh" check
 ```
 
-| Mode | Checks |
+For a project install, use `SKILL="$PWD/.agents/skills/apple-product-page-assets"` from the app root. For a checkout, use `SKILL="$PWD"` from the skill root. If your agent uses a custom directory, find the folder containing [SKILL.md](SKILL.md) and `scripts/`.
+
+Replace `check` with the mode for your task. The diagnostic script makes no App Store Connect requests.
+
+| Mode | What it checks |
 | --- | --- |
-| `check` | Bun and ffprobe for local validation |
-| `compose` | macOS with the Swift toolchain for captions and galleries |
+| `check` | Bun and ffprobe for offline media validation |
+| `compose` | macOS and Swift for captions and galleries |
 | `ios` | Xcode and an available iOS Simulator runtime |
 | `mac` | macOS 15+, Swift and Screen Recording access for window recording |
 | `preview` | FFmpeg with libx264, AAC and ffprobe |
 | `asc` | Validation tools, exported API key and issuer IDs, and a readable private key path |
 
-Run `bash scripts/doctor.sh` for all local checks. The optional `asc` check makes no network requests.
+## Make your first proof
 
-## Workflow
+On a Mac, put an iPhone screenshot named `capture.png` in a new working folder. Save this example as `plan.json` beside it. Replace the caption with a feature visible in your screenshot.
 
-1. [Capture and produce](references/production.md) real UI, original artwork and previews. Keep private data out of the captures.
-2. [Plan and validate](references/plan.md) one platform, build and locale at a time. Choose a layout, colors and typeface. Inspect the gallery before upload.
-3. [Stage and publish](references/publishing.md) only as requested. Uploading puts files in the Asset Library. Applying a plan changes placements and optional copy. Withdrawal and same-build resubmission use separate commands and require authorization.
+```json
+{
+  "platform": "IOS",
+  "gallery": "proof.jpg",
+  "files": [
+    {
+      "type": "APP_SCREENSHOT",
+      "group": "IPHONE_DYNAMIC_ISLAND_MEDIUM_PROFILE",
+      "source": "capture.png",
+      "path": "01-route.png",
+      "title": "Plan your",
+      "accent": "next walk"
+    }
+  ]
+}
+```
 
-The publishing helper handles an existing version with a valid attached build. It preserves the release setting and leaves other platforms alone. A queued review can lose its place after withdrawal.
+In that folder, with `SKILL` set as above, run the following commands. No Apple credentials are needed.
 
-## Development
+```sh
+bash "$SKILL/scripts/doctor.sh" compose
+swift "$SKILL/scripts/compose.swift" plan.json
+bun "$SKILL/scripts/assets.ts" check plan.json
+```
 
-Run `bun test` with FFmpeg and ffprobe available. The tests create temporary images and simulate App Store Connect, including interrupted writes and full galleries. They need no Apple account. The [skill instructions](SKILL.md) are the entry point for agents.
+Open `01-route.png` at full size and `proof.jpg` at thumbnail size. The renderer preserves the original capture and refuses to overwrite either output. For another pass, choose fresh paths for both. The report shows `checkedAgainstReference: false` until you supply [Apple reference data](references/plan.md#local-production).
+
+## Go from proof to listing
+
+- [Capture and production](references/production.md) covers simulator capture, Mac window recording, preview encoding and artwork.
+- [Media plans](references/plan.md) explain display groups, themes, gallery order and the target fields needed for account work.
+- [Publishing and recovery](references/publishing.md) covers credentials, read-only inspection, upload, placement changes and same-build resubmission.
+
+Uploading adds files to the Asset Library. Applying a plan updates the selected localization’s placements and optional promotional text. The publishing helper needs an existing version with a valid attached build. Withdrawing a queued submission restarts the review wait. Withdrawal and resubmission each require authorization.
+
+## Update or remove
+
+For a global GitHub install, use the command that matches your goal. You can substitute `bunx` for `npx`.
+
+| Goal | Command |
+| --- | --- |
+| List installed skills | `npx skills list -g` |
+| Check for changes | `npx skills check apple-product-page-assets -g` |
+| Update this skill | `npx skills update apple-product-page-assets -g` |
+| Remove this skill | `npx skills remove apple-product-page-assets -g` |
+
+For project installs, run from the app root. Use `-p` in place of `-g` for check and update. Omit `-g` for list and remove. Start a new session if your agent still sees the old instructions.
+
+## Contribute
+
+Read [AGENTS.md](AGENTS.md) for the repository layout and verification steps. Run `bun test` from the checkout with FFmpeg and ffprobe installed. The tests use temporary images and a simulated App Store Connect account.

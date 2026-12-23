@@ -1,10 +1,23 @@
 # Asset plan and commands
 
-Use one JSON file per platform, version and locale. Keep it in the app's working directory. Every file path resolves relative to that JSON. In the examples, `SKILL` is the directory containing this skill's `SKILL.md`, and `PLAN` is the path to the JSON file.
+Use one JSON file per platform, version and locale. Paths inside the plan resolve relative to the JSON file. Paths passed directly on the command line resolve from the current directory. Set `SKILL` to the directory containing this skill’s `SKILL.md` and `PLAN` to the path to the JSON file.
+
+For a local proof, start with the [one-screenshot example](../README.md#make-your-first-proof). To use the same plan with App Store Connect, add the target fields below. Quote every value, including numeric IDs and build numbers.
+
+| Field | Value |
+| --- | --- |
+| `platform` | `IOS` for iPhone and iPad or `MAC_OS` for Mac. Required for both local and remote checks. |
+| `appId` | Numeric Apple app ID from App Store Connect |
+| `bundleId` | Exact bundle identifier for that app |
+| `version` | Marketing version on the selected platform |
+| `build` | Visible number of the attached build |
+| `locale` | Existing version localization, such as `en-US` |
+
+The optional `promotionalText` field points to a UTF-8 text file. After trimming whitespace, the copy must contain 1–170 characters. The optional `gallery` field names the local JPEG proof. Only entries in `files` are candidates for upload.
 
 ## Example
 
-This is a partial iPhone refresh. Include the other display groups when the task covers them. Substitute the actual app identity. Keep all target fields as strings.
+This example refreshes one iPhone display group and the header. Replace the sample identifiers and paths. Prepare the background and header images separately. The renderer includes finished stills in the proof and skips videos.
 
 ```json
 {
@@ -82,7 +95,10 @@ Use `#RRGGBB` colors and an installed font name. Omitting `fontName` uses the sy
 
 ## Local production
 
+For the example above, run these commands from the folder containing `plan.json`. Supply `recording.mov` for the video and use a fresh output filename for each revision.
+
 ```bash
+PLAN="$PWD/plan.json"
 swift "$SKILL/scripts/compose.swift" "$PLAN"
 bash "$SKILL/scripts/preview.sh" recording.mov 886x1920 en-US/AppPreviews/Trails-iPhone.mp4
 bun "$SKILL/scripts/assets.ts" check "$PLAN"
@@ -90,7 +106,14 @@ bun "$SKILL/scripts/assets.ts" check "$PLAN"
 
 - The Swift tool runs on Mac. It exports opaque sRGB PNGs with a short two-part caption and optionally a JPEG proof in plan order. It preserves the source aspect ratio. Use a new output path for revisions. Review corner clipping, legibility and positioning at actual size.
 - The FFmpeg helper accepts a trimmed 15–30 second screen recording, creates a silent AAC track and encodes common H.264 preview sizes. It replaces all input audio. Use a separate encode when the brief includes voiceover or sound. Choose the matching orientation and check for excessive padding.
-- `check` uses Bun and ffprobe offline. Pass a saved Apple reference document after the plan for size, extension, category and group checks. The helper accepts opaque PNG/JPEG stills and H.264 app previews with audio. It covers a subset of Apple's formats. It cannot assess the content, safe areas, all codec rules, or missing device requirements for a new listing.
-- An incomplete check without current reference data is labeled `checkedAgainstReference: false`. For authenticated reads and library staging, follow [publishing](publishing.md).
+- `check` uses Bun and ffprobe offline. It accepts opaque PNG or JPEG stills and H.264 app previews with audio. It checks file properties, duplicate media within a group and type, and the length of any promotional text. Review the content, safe areas and required device coverage separately.
+
+Without a reference file, `checkedAgainstReference` is `false`. To check dimensions, file sizes, categories and group limits offline, save the JSON response from `GET /v1/appAssetLibraryRefData` as `ref.json` in your private working folder. The validator accepts the response with its `data` field or the resource array itself.
+
+```sh
+bun "$SKILL/scripts/assets.ts" check "$PLAN" ref.json
+```
+
+A `true` result for `checkedAgainstReference` means the validator used the supplied rules. It cannot establish how recent those rules are. [Authenticated inspection](publishing.md#inspect-and-stage) reads current reference data directly.
 
 Keep final files separate from proofs and originals. A practical layout uses `Design/AppStore/<locale>/` for iOS, a `macOS/` subfolder for Mac and `Design/AppStore/Reference/<locale>/<platform>/` for original captures and galleries. Preserve the app's existing layout when present.

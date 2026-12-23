@@ -4,13 +4,29 @@
 
 Use the authority granted for this task. Generation is local. Upload stages files. An approved listing update can attach media and edit the requested copy. Withdrawal and submission each need authorization. If the version is locked and the user has yet to decide, explain that withdrawal restarts the review wait. Leave the review in place while staging files.
 
-Use one [plan](plan.md) per platform, version and locale. Set `SKILL` to the skill directory, `PLAN` to the JSON path and `APP_ID` to the intended numeric Apple app ID. Use the app’s existing credentials. The Bun helpers read these environment variables.
+Use one [plan](plan.md) per platform, version and locale. Set `SKILL` to the skill directory, `PLAN` to the JSON path and `WORK` to an existing private working directory excluded from Git. Use the app’s existing credentials. The Bun helpers read these environment variables.
 
 - `APP_STORE_CONNECT_API_KEY_ID`
 - `APP_STORE_CONNECT_API_ISSUER_ID`
 - `APP_STORE_CONNECT_API_KEY_PATH` pointing to the private key
 
 Run `bash "$SKILL/scripts/doctor.sh" asc` for exported variables. For a trusted local environment file, pass `--env-file="$ENV_FILE"` immediately after `bun` instead. Keep keys, signed URLs, snapshots and raw API responses out of commits and public logs. Run the tools only with trusted local plans and snapshots. Review all input paths and media before upload.
+
+## Choose the command
+
+Read each result before continuing. For a write, set the confirmation variable to the ID you independently checked for this operation. The field names below refer to the command’s printed JSON.
+
+| Command | Effect | Confirmation |
+| --- | --- | --- |
+| `assets.ts inspect` | Reads current rules, target, library and placements | None |
+| `assets.ts upload` | Stages missing files in the shared library | `APP_ID` matches `target.appId` from inspection |
+| `publish.ts snapshot` | Saves the original listing and planned edits in a new local file | None |
+| `publish.ts status` | Compares the saved operation with live state | None |
+| `publish.ts withdraw` | Cancels the matching waiting review | `ORIGINAL_SUBMISSION_ID` from `originalSubmission` |
+| `publish.ts apply` | Changes the selected localization’s placements and requested copy | `LOCALE_ID` from `localeId` |
+| `publish.ts resubmit` | Queues the same build after an authorized withdrawal | `BUILD_RESOURCE_ID` from `buildId` |
+
+The original snapshot file stores internal field names. Use the printed `snapshot` or `status` report to find the confirmation IDs. The visible build number in the plan and the locale code are unsuitable as confirmation IDs.
 
 ## Inspect and stage
 
@@ -31,7 +47,7 @@ bun "$SKILL/scripts/assets.ts" inspect "$PLAN"
 
 The helper checks the entire batch for invalid files, mismatched pins, ambiguous matches and blocked reservations before its first upload. It reuses compatible matches by the generated filename with a content hash, category, media kind and size. New uploads use [Apple’s reservation, transfer and commit process](https://developer.apple.com/documentation/appstoreconnectapi/uploading-and-managing-image-assets). An interrupted transfer can leave a reservation. Inspect it before retrying. Never repeat a reservation blindly.
 
-Monitor `inspect` at increasing intervals for a bounded period. Investigate `FAILED`, `REJECTED` or `AWAITING_UPLOAD` using the library resource and its state details. Report unresolved processing. A `ready` result checks processing and specification compatibility. Apple can still restrict placement based on [submission status](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-submission-statuses). Stop after inspection when the user requested staging only.
+Monitor `inspect` at increasing intervals for a bounded period. Investigate `FAILED`, `REJECTED` or `AWAITING_UPLOAD` using the library resource and its state details. A rerun can reuse completed uploads. The helper cannot resume a partial byte transfer. Report unresolved processing. A `ready` result checks processing and specification compatibility. Apple can still restrict placement based on [submission status](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-submission-statuses). Stop after inspection when the user requested staging only.
 
 ## Snapshot the intended change
 
@@ -66,7 +82,9 @@ bun "$SKILL/scripts/publish.ts" apply "$PLAN" "$SNAP" "$LOCALE_ID"
 bun "$SKILL/scripts/publish.ts" status "$PLAN" "$SNAP"
 ```
 
-Check `desiredOrderMatches`, `inventoryMatchesReceipt`, `copyMatches`, `allAssetsReady`, the placement counts and `pending`. Compare the gallery with the intended device order. Stop here unless resubmission was requested. For copy-only work, use the app’s client to patch only `promotionalText` on the exact version localization and read it back. Do not withdraw a review for an editable copy-only change.
+After a successful apply, expect `desiredOrderMatches`, `inventoryMatchesReceipt`, `copyMatches` and `allAssetsReady` to be `true` and `pending` to be `null`. A matching receipt alone can describe the original inventory before any edits. Compare the placement counts and gallery order for each device. Stop here unless resubmission was requested.
+
+For copy-only work, use the app’s client to patch only `promotionalText` on the exact version localization and read it back. Do not withdraw a review for an editable copy-only change.
 
 ## Resubmit the same build
 
